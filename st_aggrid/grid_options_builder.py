@@ -19,6 +19,9 @@ class GridOptionsBuilder:
 
         Args:
             dataframe (pd.DataFrame): a pandas DataFrame.
+            default_column_parameters: Default column properties and grid options.
+                Pass ``autoSizeStrategy=None`` to disable the default fit-to-width
+                strategy, or pass a strategy dictionary to use a custom strategy.
 
         Returns:
             GridOptionsBuilder: The instance initialized from the dataframe definition.
@@ -51,12 +54,15 @@ class GridOptionsBuilder:
         GRID_OPTIONS = [i["name"] for i in getAllGridOptions()]
 
         gb = GridOptionsBuilder()
+        auto_size_strategy_provided = "autoSizeStrategy" in default_column_parameters
 
         # fetch extra args that should go to DefaultColumns
         for k, v in default_column_parameters.items():
             if k in COLUMN_PROPS:
                 gb.configure_default_column(**{k: v})
             elif k in GRID_OPTIONS:
+                if k == "autoSizeStrategy" and v is None:
+                    continue
                 gb.configure_grid_options(**{k: v})
             else:
                 print(f"{k} is not a valid gridOption or columnDef.")
@@ -67,9 +73,8 @@ class GridOptionsBuilder:
         for col_name, col_type in zip(map(str, dataframe.columns), dataframe.dtypes):
             gb.configure_column(field=col_name, type=type_mapper.get(col_type.kind, []))
 
-        gb.configure_grid_options(
-            autoSizeStrategy={"type": "fitGridWidth"}
-        )
+        if not auto_size_strategy_provided:
+            gb.configure_grid_options(autoSizeStrategy={"type": "fitGridWidth"})
 
         return gb
 
